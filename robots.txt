@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://therookchess.github.io/sitemap.xml
