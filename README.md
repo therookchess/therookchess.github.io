@@ -14,7 +14,7 @@ Both of you need the page open at the same time.
 ## Features
 - Friends list with online status and your win / loss / draw record
 - Clocks, chat, draw offers, takebacks, resign, rematch
-- Six bots from beginner to full-strength Stockfish, and two-players-one-screen
+- 17 bots rated from about 100 Elo up to full-strength Stockfish, and two-players-one-screen
 - Move history with replay, copy PGN, four board colours, sounds
 - Works on phones; an unfinished game survives a page refresh
 

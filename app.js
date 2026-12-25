@@ -407,7 +407,7 @@ function playerName(color) {
   if (!game) return color === 'w' ? data.name : 'Opponent';
   if (game.mode === 'local') return color === 'w' ? 'White' : 'Black';
   if (color === game.myColor) return data.name;
-  return game.mode === 'ai' ? `${botFor(game.level).name} (${botFor(game.level).label})` : data.friends[game.opp]?.name || game.opp;
+  return game.mode === 'ai' ? `${botFor(game.level).name} (${botFor(game.level).elo})` : data.friends[game.opp]?.name || game.opp;
 }
 
 function renderPlayers() {
@@ -552,11 +552,12 @@ function renderHome(side) {
           : h('p', { className: 'muted', textContent: 'No friends online yet. Send a friend your invite link and ask them to keep the page open.' }),
         h('div', { className: 'row' }, btn('Copy invite link', copyInvite, 'primary'), btn('Close', closeModal)));
     }),
-    big('♜', 'Play against bots', 'Six difficulties, powered by Stockfish', () => {
+    big('♜', 'Play against bots', '17 ratings, powered by Stockfish', () => {
       let level = botFor(data.level).id;
       setupDialog('Play against a bot', {
         label: 'Start',
-        extra: h('div', {}, h('h3', { textContent: 'Opponent' }), choices(BOTS.map(b => [`${b.name} · ${b.label}`, b.id]), level, v => level = v)),
+        extra: h('div', {}, h('h3', { textContent: 'Opponent' }), choices(BOTS.map(b => [`${b.name} · ${b.elo}`, b.id]), level, v => level = v),
+          h('p', { className: 'muted', textContent: 'Numbers are Elo ratings. Ones with ~ are estimates.' })),
         go(tc, myColor) { data.level = level; startGame({ gid: newCode(), mode: 'ai', tc, myColor, level }); },
       });
     }),
