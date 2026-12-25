@@ -14,14 +14,15 @@ Both of you need the page open at the same time.
 ## Features
 - Friends list with online status and your win / loss / draw record
 - Clocks, chat, draw offers, takebacks, resign, rematch
-- Computer opponent (easy, medium, hard) and two-players-one-screen
+- Six bots from beginner to full-strength Stockfish, and two-players-one-screen
 - Move history with replay, copy PGN, four board colours, sounds
 - Works on phones; an unfinished game survives a page refresh
 
 ## How it works
 A static site: no server of its own. [PeerJS](https://peerjs.com)'s free service introduces
 two browsers, which then talk directly over WebRTC. Chess rules come from
-[chess.js](https://github.com/jhlywa/chess.js).
+[chess.js](https://github.com/jhlywa/chess.js). The bots are [Stockfish](https://stockfishchess.org) (GPL-3.0),
+running in your browser through [Stockfish.js](https://github.com/nmrugg/stockfish.js), loaded from unpkg.
 
 - Your name, friend code and friends are saved in your browser only. Clearing site data resets them.
 - Some strict school or work networks block direct connections.

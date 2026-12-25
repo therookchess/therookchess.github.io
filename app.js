@@ -1,6 +1,7 @@
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm';
 import { Board, pieceSVG } from './board.js';
 import { Net, CODE_RE } from './net.js';
+import { BOTS, botFor, bestMove } from './bots.js';
 
 const $ = s => document.querySelector(s);
 
@@ -367,17 +368,19 @@ const board = new Board($('#board'), {
 });
 
 // ---------- computer opponent ----------
-let worker, thinkId = 0;
+let thinkId = 0;
 function think() {
   if (game?.mode !== 'ai' || game.result || chess.turn() === game.myColor) return;
-  const id = ++thinkId, gid = game.gid;
-  worker ||= new Worker(new URL('./ai.js', import.meta.url), { type: 'module' });
-  worker.onerror = () => toast('The computer player failed to load');
-  worker.onmessage = ({ data: reply }) => {
-    if (reply.id !== thinkId || game?.gid !== gid || game.result) return;
-    setTimeout(() => reply.id === thinkId && game?.gid === gid && !game.result && applyMove(reply.move), 250);
-  };
-  worker.postMessage({ id, moves: game.moves, level: game.level });
+  const id = ++thinkId, gid = game.gid, bot = botFor(game.level);
+  const current = () => id === thinkId && game?.gid === gid && !game.result;
+  const play = move => setTimeout(() => current() && applyMove(move), 350);
+  if (Math.random() < (bot.blunder || 0)) {
+    const legal = chess.moves({ verbose: true });
+    return play(legal[Math.floor(Math.random() * legal.length)]);
+  }
+  bestMove(game.moves, bot, game.tc ? clocksNow()[chess.turn()] / 20 : Infinity).then(
+    move => current() && play(move),
+    () => current() && toast('Stockfish could not load. Check your connection and refresh.'));
 }
 
 // ---------- rendering ----------
@@ -404,7 +407,7 @@ function playerName(color) {
   if (!game) return color === 'w' ? data.name : 'Opponent';
   if (game.mode === 'local') return color === 'w' ? 'White' : 'Black';
   if (color === game.myColor) return data.name;
-  return game.mode === 'ai' ? `Computer (${game.level})` : data.friends[game.opp]?.name || game.opp;
+  return game.mode === 'ai' ? `${botFor(game.level).name} (${botFor(game.level).label})` : data.friends[game.opp]?.name || game.opp;
 }
 
 function renderPlayers() {
@@ -460,7 +463,7 @@ function renderSide() {
   const who = c => c === 'w' ? 'White' : 'Black';
   const status = result
     ? (result.winner === null ? `Draw by ${result.reason}` : `${mode === 'local' ? who(result.winner) + ' wins' : result.winner === game.myColor ? 'You win' : 'You lose'} by ${result.reason}`)
-    : mode === 'local' ? `${who(chess.turn())} to move` : chess.turn() === game.myColor ? 'Your move' : mode === 'ai' ? 'Computer is thinking…' : 'Waiting for their move';
+    : mode === 'local' ? `${who(chess.turn())} to move` : chess.turn() === game.myColor ? 'Your move' : mode === 'ai' ? botFor(game.level).name + ' is thinking…' : 'Waiting for their move';
   side.append(h('div', {}, h('div', { className: 'status', textContent: status }),
     h('div', { className: 'muted', textContent: `${tcName(game.tc)}${!result && chess.inCheck() ? ' · Check!' : ''}` }),
     mode === 'online' && !result && !net.online(game.opp) && h('div', { className: 'muted', textContent: 'Opponent is offline. The game resumes when they come back.' })));
@@ -549,11 +552,11 @@ function renderHome(side) {
           : h('p', { className: 'muted', textContent: 'No friends online yet. Send a friend your invite link and ask them to keep the page open.' }),
         h('div', { className: 'row' }, btn('Copy invite link', copyInvite, 'primary'), btn('Close', closeModal)));
     }),
-    big('♜', 'Play the computer', 'Easy, medium or hard', () => {
-      let level = data.level || 'medium';
-      setupDialog('Play the computer', {
+    big('♜', 'Play against bots', 'Six difficulties, powered by Stockfish', () => {
+      let level = botFor(data.level).id;
+      setupDialog('Play against a bot', {
         label: 'Start',
-        extra: h('div', {}, h('h3', { textContent: 'Strength' }), choices([['Easy', 'easy'], ['Medium', 'medium'], ['Hard', 'hard']], level, v => level = v)),
+        extra: h('div', {}, h('h3', { textContent: 'Opponent' }), choices(BOTS.map(b => [`${b.name} · ${b.label}`, b.id]), level, v => level = v)),
         go(tc, myColor) { data.level = level; startGame({ gid: newCode(), mode: 'ai', tc, myColor, level }); },
       });
     }),
